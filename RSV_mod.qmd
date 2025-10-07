@@ -1,0 +1,169 @@
+---
+title: "RSV scenario modelling data"
+execute:
+  echo: false
+---
+
+
+```{r}
+#| label: load packages
+#| warning: false
+#| messages: false
+library(dplyr)
+library(ggplot2)
+library(readr)
+library(scales)
+library("ggsci")
+library("viridis")
+options(scipen = 999)
+```
+#### Population estimates
+
+```{r}
+#Population data
+
+data_path <-"C:/Users/MusunBe/Documents/RSV/RSV_mod/Data/"
+
+population <- read_csv(paste0(data_path, "population_estimates.csv"), show_col_types= F)
+
+german_pop <- population%>%filter(country == "Germany")%>%
+              mutate(prop = round(population/sum(population), 3),
+                     age_group =factor(age_group, levels = c("0-2mo", "3-5mo", "6-11mo", "1-4y", "5-64y", "65+y")))
+  
+german_pop_1 <- population%>%filter(country == "Germany")%>% 
+                 mutate(age_group = case_when(age_group %in% c("0-2mo", "3-5mo", "6-11mo") ~ "<1 year",
+                                              age_group == "1-4y" ~ "1-4 years",
+                                              age_group == "5-64y" ~ "5-64 years",
+                                              age_group == "65+y" ~"65+ years"))%>%
+                group_by(age_group)%>%
+                summarize(population = sum(population))%>%
+                mutate(prop = round(population/sum(population)*100, 2),
+                     age_group =factor(age_group, levels = c("<1 year", "1-4 years", "5-64 years", "65+ years")))
+                                           
+
+```
+The total population is `r sum(german_pop$population)`
+
+```{r}
+#| label: fig-pop_estimates
+#| fig-cap: "Population in the different age-groups"
+#| fig-asp:  0.5
+
+ggplot(german_pop, aes(age_group, population, fill = age_group))+
+  geom_bar(stat ="identity" )+
+  scale_fill_lancet()+
+  scale_y_continuous(labels = scales::comma, lim = c(0, 63000000))+
+    geom_text(aes(label = percent(prop, accuracy = 0.01)), 
+            vjust = -0.5, 
+            color = "black",
+            size = 3)+
+   geom_text(aes(label = population), 
+            vjust = -1.8, 
+            color = "black",
+            size = 3)+
+  labs(
+    x = "Age group",
+    y = "Population"
+  )+
+  theme(legend.position = "none")
+```
+
+
+```{r}
+#| label: fig-pop_estimates2
+#| fig-cap: "Population in the different age-groups"
+
+ggplot(german_pop_1, aes(age_group, population, fill = age_group))+
+  geom_bar(stat ="identity" )+
+  scale_fill_lancet()+
+  scale_y_continuous(labels = scales::comma, lim = c(0, 63000000))+
+    geom_text(aes(label = paste0(prop, "%")), 
+            vjust = -0.5, 
+            color = "black",
+            size = 3)+
+   geom_text(aes(label = population), 
+            vjust = -1.8, 
+            color = "black",
+            size = 3)+
+  labs(
+    x = "Age group",
+    y = "Population"
+  )+
+  theme(legend.position = "none")
+```
+
+#### Births by Month
+
+```{r}
+#Population data
+
+births <- read_csv(paste0(data_path, "births_by_month.csv"), show_col_types= F)
+
+german_births <- births%>%filter(country == "Germany")%>%
+                         mutate(date = as.Date(date),
+                                prop = round(births/sum(births)*100, 2))
+
+```
+
+The total births in the scenario period are `r sum(german_births$births)`
+
+```{r}
+#| label: fig-births
+#| fig-cap: "Births by Month (% proportion of total births)"
+#| fig-asp: 0.5
+
+ggplot(german_births, aes(date, births))+
+  #geom_bar(stat ="identity")+
+  geom_line(linewidth =1, colour = "blue" )+
+  scale_fill_lancet()+
+  scale_y_continuous(labels = scales::comma, lim = c(40000, 60000))+
+  scale_x_date(date_breaks = "1 month", date_labels = "%b %Y")+
+    geom_text(aes(label = paste0(prop, "%")),
+            vjust = -0.5,
+            color = "black",
+            size = 3)+
+  labs(
+    x = "Date",
+    y = "Births"
+  )#+ theme_minimal()
+```
+
+##### Hospitalisation 
+```{r}
+hospitalisation <- read_csv(paste0(data_path, "hospitaladmissions.csv"), show_col_types= F)
+
+hospitalisation_germany <- hospitalisation%>%filter(country == "Germany")%>%
+   mutate(target_end_date = as.Date(target_end_date),
+          weeks= 1:39)
+
+#write.csv(hospitalisation_germany, "ecdc_hospitalisation.csv")
+
+```
+The total number of the hospitalised people within the period is `r sum(hospitalisation_germany$weekly_rsv_hospitalisations)`
+```{r}
+#| label: fig-hospitalisations
+#| fig-cap: "Weekly RSV hospitalisations"
+#| fig-asp: 0.5
+
+ggplot(hospitalisation_germany, aes(weeks, weekly_rsv_hospitalisations))+
+  #geom_bar(stat ="identity")+
+  geom_line(linewidth =1, colour = "blue" )+
+  scale_fill_lancet()+
+  scale_y_continuous(labels = scales::comma)+
+  #scale_x_date(date_breaks = "1 month", date_labels = "%b %Y")+
+  labs(
+    x = "Time (Week)",
+    y = "Hospitalisation"
+  )+ theme_minimal()
+```
+
+
+```{r}
+hospitalisation_age <- read_csv(paste0(data_path, "hospitalburden_agegroups.csv"), show_col_types= F)
+
+hospitalisation_age_germany <- hospitalisation_age%>%filter(country == "Germany")%>%
+   mutate(end_date = as.Date(end_date),
+          prop = round(total_rsv_hospitalisations/sum(total_rsv_hospitalisations)*100, 1))
+```
+
+
