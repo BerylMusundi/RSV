@@ -22,7 +22,7 @@ options(scipen = 999)
 ```{r}
 #Population data
 
-data_path <-"C:/Users/MusunBe/Documents/RSV/RSV_mod/Data/"
+data_path <-"enter_file_path"
 
 population <- read_csv(paste0(data_path, "population_estimates.csv"), show_col_types= F)
 
@@ -165,5 +165,6 @@ hospitalisation_age_germany <- hospitalisation_age%>%filter(country == "Germany"
    mutate(end_date = as.Date(end_date),
           prop = round(total_rsv_hospitalisations/sum(total_rsv_hospitalisations)*100, 1))
 ```
+
 
 
